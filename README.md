@@ -1,5 +1,7 @@
 # Web Header Audit
 
+[![Tests](https://github.com/0xjbr/web-header-audit/actions/workflows/tests.yml/badge.svg)](https://github.com/0xjbr/web-header-audit/actions/workflows/tests.yml)
+
 Grades a website's security headers, cookies and TLS certificate from the command line. One Python file, no required packages.
 
 فاحص سريع لإعدادات أمان المواقع من سطر الأوامر، يعطي تقييم من A إلى F مع سبب كل ملاحظة.
