@@ -22,6 +22,20 @@ PASS, WARN, FAIL = "pass", "warn", "fail"
 POINTS = {PASS: 1.0, WARN: 0.5, FAIL: 0.0}
 MIN_HSTS = 15_552_000  # 180 days
 
+# Safe starting points. A Content-Security-Policy must be fitted to each site.
+FIXES = {
+    "HTTPS": "Redirect every http:// address to https://",
+    "TLS certificate": "Renew the certificate and automate renewal",
+    "Strict-Transport-Security": "Strict-Transport-Security: max-age=31536000",
+    "Content-Security-Policy": "Content-Security-Policy-Report-Only: default-src 'self'  (enforce it once reports are clean)",
+    "Clickjacking protection": "Content-Security-Policy: frame-ancestors 'self'",
+    "X-Content-Type-Options": "X-Content-Type-Options: nosniff",
+    "Referrer-Policy": "Referrer-Policy: strict-origin-when-cross-origin",
+    "Permissions-Policy": "Permissions-Policy: camera=(), microphone=(), geolocation=()",
+    "Cookies": "Add Secure, HttpOnly and SameSite=Lax to cookies that scripts do not read",
+    "Version disclosure": "Turn off version numbers in the server's settings",
+}
+
 
 @dataclass
 class Finding:
@@ -230,7 +244,7 @@ def audit(url: str, timeout: float = 10) -> dict:
     }
 
 
-def show(report: dict, color: bool) -> None:
+def show(report: dict, color: bool, fixes: bool = False) -> None:
     paint = {PASS: "\033[92m", WARN: "\033[93m", FAIL: "\033[91m"} if color else dict.fromkeys(POINTS, "")
     reset = "\033[0m" if color else ""
     print(f"\n{report['final_url']}  (HTTP {report['http_status']})")
@@ -238,12 +252,15 @@ def show(report: dict, color: bool) -> None:
     for f in report["findings"]:
         detail = "".join(c if c.isprintable() else "?" for c in f["detail"])
         print(f"  {paint[f['status']]}{f['status'].upper():4}{reset}  {f['check']:26} {detail}")
+        if fixes and f["status"] != PASS:
+            print(f"        fix: {FIXES[f['check']]}")
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Audit a website's security headers, cookies and TLS certificate.")
     parser.add_argument("urls", nargs="+", metavar="URL")
     parser.add_argument("--json", action="store_true", help="print the reports as JSON")
+    parser.add_argument("--fix", action="store_true", help="show how to fix each problem")
     parser.add_argument("--min-score", type=int, default=0, metavar="N", help="exit with 1 if any score is below N")
     parser.add_argument("--timeout", type=float, default=10, metavar="SECONDS")
     args = parser.parse_args(argv)
@@ -259,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(reports, indent=2))
     else:
         for report in reports:
-            show(report, sys.stdout.isatty())
+            show(report, sys.stdout.isatty(), args.fix)
     if failed:
         return 2
     return int(any(r["score"] < args.min_score for r in reports))

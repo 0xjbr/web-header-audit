@@ -26,6 +26,7 @@ Needs Python 3.10 or later.
 
 ```
 python header_audit.py example.com another.example
+python header_audit.py --fix example.com             # shows how to fix each problem
 python header_audit.py --json example.com
 python header_audit.py --min-score 80 example.com    # exits with 1 below 80, for CI
 ```
