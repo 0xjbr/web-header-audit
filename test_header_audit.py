@@ -89,6 +89,10 @@ class EndToEnd(unittest.TestCase):
         report = json.loads(out)[0]
         self.assertEqual((code, report["http_status"]), (0, 404))
         self.assertEqual({f["check"]: f["status"] for f in report["findings"]}["X-Content-Type-Options"], "pass")
+        text = self.run_cli("--fix", self.url)[1]
+        self.assertIn("fix: Referrer-Policy: strict-origin", text)
+        self.assertNotIn("fix: X-Content-Type-Options", text)
+        self.assertLessEqual({f["check"] for f in report["findings"]} | {"TLS certificate"}, set(ha.FIXES))
         self.assertEqual(self.run_cli("--min-score", "90", self.url)[0], 1)
         self.assertEqual(self.run_cli("file:///etc/passwd")[0], 2)
 
